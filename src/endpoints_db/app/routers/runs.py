@@ -8,10 +8,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_user
 from app.database import get_db
-from app.models import Run
+from app.models import Org, Run
 from app.schemas import RunCreate, RunOut, RunSummary
 
 router = APIRouter(prefix="/runs", tags=["runs"])
+
+
+async def _require_registered(user_id: str, db: AsyncSession) -> None:
+    result = await db.execute(
+        select(Org.org_id).where(Org.user_ids.contains([user_id])).limit(1)
+    )
+    if result.scalar_one_or_none() is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"user_id '{user_id}' is not registered in any organization",
+        )
 
 
 @router.post("", response_model=RunOut, status_code=status.HTTP_201_CREATED)
@@ -20,6 +31,7 @@ async def create_run(
     user_id: str = Query(..., description="PRISM user ID of the submitter"),
     db: AsyncSession = Depends(get_db),
 ):
+    await _require_registered(user_id, db)
     expires_at = body.expires_at
     if expires_at is None:
         expires_at = datetime.utcnow() + timedelta(days=365)

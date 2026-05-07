@@ -2,7 +2,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.database import engine, Base
 import app.models  # noqa: F401 — registers models with Base
-from app.routers import orgs, runs, submissions
+from app.routers import runs, submissions
+from app.routers.orgs import users_router, submitters_router, orgs_router
 
 
 @asynccontextmanager
@@ -20,7 +21,9 @@ app = FastAPI(
 
 app.include_router(runs.router)
 app.include_router(submissions.router)
-app.include_router(orgs.router)
+app.include_router(users_router)
+app.include_router(submitters_router)
+app.include_router(orgs_router)
 
 
 @app.get("/health", tags=["meta"])

@@ -7,10 +7,32 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_user
 from app.database import get_db
-from app.models import Run, Submission
+from app.models import Org, Run, Submission
 from app.schemas import RunOut, SubmissionCreate, SubmissionOut, SubmissionUpdate, SubmissionWithRuns
 
 router = APIRouter(prefix="/submissions", tags=["submissions"])
+
+
+async def _require_registered(user_id: str, db: AsyncSession) -> None:
+    result = await db.execute(
+        select(Org.org_id).where(Org.user_ids.contains([user_id])).limit(1)
+    )
+    if result.scalar_one_or_none() is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"user_id '{user_id}' is not registered in any organization",
+        )
+
+
+async def _validate_run_ids(run_ids: list[UUID], db: AsyncSession) -> None:
+    result = await db.execute(select(Run.id).where(Run.id.in_(run_ids)))
+    found = {row[0] for row in result}
+    missing = [str(rid) for rid in run_ids if rid not in found]
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"run_ids not found: {missing}",
+        )
 
 
 @router.post("", response_model=SubmissionOut, status_code=status.HTTP_201_CREATED)
@@ -19,6 +41,8 @@ async def create_submission(
     user_id: str = Query(..., description="PRISM user ID of the submitter"),
     db: AsyncSession = Depends(get_db),
 ):
+    await _require_registered(user_id, db)
+    await _validate_run_ids(body.run_ids, db)
     submission = Submission(
         user_id=user_id,
         benchmark_version=body.benchmark_version,

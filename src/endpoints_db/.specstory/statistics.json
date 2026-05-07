@@ -1,5 +1,14 @@
 {
   "sessions": {
+    "0033ca4f-7ab0-4327-9d48-23950712c061": {
+      "user_message_count": 70,
+      "agent_message_count": 397,
+      "start_timestamp": "2026-05-07T12:51:38.789Z",
+      "end_timestamp": "2026-05-07T12:51:38.789Z",
+      "markdown_size_bytes": 443680,
+      "provider": "claude-code",
+      "last_updated": "2026-05-07T15:49:02Z"
+    },
     "e8cdda38-24c5-48c1-b4a3-b10a62f37b1e": {
       "user_message_count": 42,
       "agent_message_count": 273,

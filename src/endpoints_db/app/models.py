@@ -73,9 +73,9 @@ class Submission(Base):
     )
 
 
-class Submitter(Base):
-    __tablename__ = "submitters"
+class Org(Base):
+    __tablename__ = "orgs"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[list] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
-    organization: Mapped[str] = mapped_column(Text, nullable=False)
+    org_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    org_name: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    user_ids: Mapped[list] = mapped_column(ARRAY(Text), nullable=False, default=list)

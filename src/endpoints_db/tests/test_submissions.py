@@ -12,6 +12,7 @@ USER_BOB = "u_bob"
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 async def create_run(client: AsyncClient, user_id: str = USER_ALICE) -> str:
+    await client.post("/users/", json={"user_id": user_id, "organization": "default"})
     res = await client.post("/runs", params={"user_id": user_id}, json=RUN_PAYLOAD)
     assert res.status_code == 201, res.text
     return res.json()["id"]
@@ -41,6 +42,20 @@ class TestCreateSubmission:
         run_id = await create_run(client)
         res = await client.post("/submissions", json={**SUBMISSION_PAYLOAD, "run_ids": [run_id]})
         assert res.status_code == 422
+
+    async def test_unregistered_user_rejected(self, client: AsyncClient):
+        run_id = await create_run(client)  # creates as USER_ALICE
+        payload = {**SUBMISSION_PAYLOAD, "run_ids": [run_id]}
+        res = await client.post("/submissions", params={"user_id": "u_unknown"}, json=payload)
+        assert res.status_code == 400
+        assert "not registered in any organization" in res.json()["detail"]
+
+    async def test_nonexistent_run_ids_rejected(self, client: AsyncClient):
+        await client.post("/users/", json={"user_id": USER_ALICE, "organization": "default"})
+        payload = {**SUBMISSION_PAYLOAD, "run_ids": [str(uuid.uuid4())]}
+        res = await client.post("/submissions", params={"user_id": USER_ALICE}, json=payload)
+        assert res.status_code == 400
+        assert "run_ids not found" in res.json()["detail"]
 
     async def test_invalid_division(self, client: AsyncClient):
         run_id = await create_run(client)

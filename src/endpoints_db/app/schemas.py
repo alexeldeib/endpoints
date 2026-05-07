@@ -9,6 +9,20 @@ from app.models import SubmissionStatus
 VALID_DIVISIONS = {"standardized", "serviced", "rdi"}
 VALID_AVAILABILITIES = {"available", "preview", "rdi"}
 
+
+# ── Users / Submitters ────────────────────────────────────────────────────────
+
+class UserCreate(BaseModel):
+    user_id: str
+    organization: str
+
+
+class UserOut(BaseModel):
+    user_id: str
+    organization: str
+
+    model_config = {"from_attributes": True}
+
 # ── Shared example data (from real benchmark runs) ────────────────────────────
 
 _EXAMPLE_SYSTEM_INFO = {

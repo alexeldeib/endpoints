@@ -15,6 +15,7 @@ AUTH_BOB = {"X-User-Id": USER_BOB}
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 async def create_run(client: AsyncClient, user_id: str = USER_ALICE, **overrides) -> dict:
+    await client.post("/users/", json={"user_id": user_id, "organization": "default"})
     payload = {**RUN_PAYLOAD, **overrides}
     res = await client.post("/runs", params={"user_id": user_id}, json=payload)
     assert res.status_code == 201, res.text
@@ -61,6 +62,11 @@ class TestCreateRun:
     async def test_pinned_run(self, client: AsyncClient):
         data = await create_run(client, pinned=True)
         assert data["pinned"] is True
+
+    async def test_unregistered_user_rejected(self, client: AsyncClient):
+        res = await client.post("/runs", params={"user_id": "u_unknown"}, json=RUN_PAYLOAD)
+        assert res.status_code == 400
+        assert "not registered in any organization" in res.json()["detail"]
 
     async def test_missing_required_fields(self, client: AsyncClient):
         res = await client.post("/runs", params={"user_id": USER_ALICE},
