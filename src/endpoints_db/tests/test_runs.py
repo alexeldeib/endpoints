@@ -210,7 +210,7 @@ class TestDeleteRun:
 
         res = await client.delete(f"/runs/{run_id}", headers=AUTH_ALICE)
         assert res.status_code == 200
-        assert res.json() == {"status": "deleted"}
+        assert res.json() == {"status": "ok"}
 
         res = await client.get(f"/runs/{run_id}", headers=AUTH_ALICE)
         assert res.status_code == 404

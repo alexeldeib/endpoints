@@ -4,11 +4,8 @@ from typing import Any, Optional, List
 from uuid import UUID
 from pydantic import BaseModel, model_validator
 
-VALID_STATUSES = {
-    "COMPLIANCE_CHECKING", "PEER_REVIEW_PENDING", "CONFIDENTIAL_REVIEW",
-    "FINALIZED", "PUBLISHED", "WITHDRAWN", "WITHDRAWN_INCOMPLETE",
-    "EXPIRED", "SUPERSEDED",
-}
+from app.models import SubmissionStatus
+
 VALID_DIVISIONS = {"standardized", "serviced", "rdi"}
 VALID_AVAILABILITIES = {"available", "preview", "rdi"}
 
@@ -154,7 +151,7 @@ class RunOut(BaseModel):
 # ── Submissions ───────────────────────────────────────────────────────────────
 
 class SubmissionCreate(BaseModel):
-    benchmark_version: int = 1
+    benchmark_version: str
     division: str
     availability: str
     early_publish: bool = False
@@ -165,7 +162,7 @@ class SubmissionCreate(BaseModel):
     model_config = {
         "json_schema_extra": {
             "example": {
-                "benchmark_version": 1,
+                "benchmark_version": "a1b2c3d",
                 "division": "standardized",
                 "availability": "available",
                 "early_publish": False,
@@ -187,7 +184,7 @@ class SubmissionCreate(BaseModel):
 
 
 class SubmissionUpdate(BaseModel):
-    status: Optional[str] = None
+    status: Optional[SubmissionStatus] = None
     availability_qualified_at: Optional[datetime] = None
     compliance_passed_at: Optional[datetime] = None
     first_published_at: Optional[datetime] = None
@@ -211,19 +208,12 @@ class SubmissionUpdate(BaseModel):
         }
     }
 
-    @model_validator(mode="after")
-    def validate_status(self) -> SubmissionUpdate:
-        if self.status is not None and self.status not in VALID_STATUSES:
-            raise ValueError(f"status must be one of {VALID_STATUSES}")
-        return self
-
-
 class SubmissionOut(BaseModel):
     id: UUID
     user_id: str
     created_at: datetime
-    status: str
-    benchmark_version: int
+    status: SubmissionStatus
+    benchmark_version: str
     division: str
     availability: str
     early_publish: bool
@@ -249,7 +239,7 @@ class SubmissionOut(BaseModel):
                 "user_id": _EXAMPLE_USER_ID,
                 "created_at": "2025-04-28T12:00:00",
                 "status": "COMPLIANCE_CHECKING",
-                "benchmark_version": 1,
+                "benchmark_version": "a1b2c3d",
                 "division": "standardized",
                 "availability": "available",
                 "early_publish": False,
@@ -282,7 +272,7 @@ class SubmissionWithRuns(SubmissionOut):
                 "user_id": _EXAMPLE_USER_ID,
                 "created_at": "2025-04-28T12:00:00",
                 "status": "COMPLIANCE_CHECKING",
-                "benchmark_version": 1,
+                "benchmark_version": "a1b2c3d",
                 "division": "standardized",
                 "availability": "available",
                 "early_publish": False,

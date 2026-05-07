@@ -3,6 +3,17 @@
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+CREATE TYPE submission_status AS ENUM (
+    'COMPLIANCE_CHECKING',
+    'REVIEW_PENDING',
+    'FINALIZED',
+    'PUBLISHED',
+    'WITHDRAWN',
+    'WITHDRAWN_INCOMPLETE',
+    'EXPIRED',
+    'SUPERSEDED'
+);
+
 CREATE TABLE IF NOT EXISTS runs (
     id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         TEXT        NOT NULL,
@@ -22,8 +33,8 @@ CREATE TABLE IF NOT EXISTS submissions (
     id                                  UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id                             TEXT        NOT NULL,
     created_at                          TIMESTAMP   NOT NULL DEFAULT NOW(),
-    status                              TEXT        NOT NULL DEFAULT 'COMPLIANCE_CHECKING',
-    benchmark_version                   INT         NOT NULL DEFAULT 1,
+    status                              submission_status NOT NULL DEFAULT 'COMPLIANCE_CHECKING',
+    benchmark_version                   TEXT        NOT NULL,
     division                            TEXT        NOT NULL,
     availability                        TEXT        NOT NULL,
     early_publish                       BOOLEAN     NOT NULL DEFAULT FALSE,
@@ -41,11 +52,6 @@ CREATE TABLE IF NOT EXISTS submissions (
     pr_url                              TEXT,
     pr_number                           INT,
 
-    CONSTRAINT valid_status CHECK (status IN (
-        'COMPLIANCE_CHECKING', 'PEER_REVIEW_PENDING', 'CONFIDENTIAL_REVIEW',
-        'FINALIZED', 'PUBLISHED', 'WITHDRAWN', 'WITHDRAWN_INCOMPLETE',
-        'EXPIRED', 'SUPERSEDED'
-    )),
     CONSTRAINT valid_division     CHECK (division     IN ('standardized', 'serviced', 'rdi')),
     CONSTRAINT valid_availability CHECK (availability IN ('available', 'preview', 'rdi')),
     CONSTRAINT preview_requires_target CHECK (
@@ -54,7 +60,7 @@ CREATE TABLE IF NOT EXISTS submissions (
 );
 
 CREATE TABLE IF NOT EXISTS submitters (
-    id           UUID  PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id      TEXT  NOT NULL,
-    organization TEXT  NOT NULL
+    id           UUID    PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id      UUID[]  NOT NULL,
+    organization TEXT    NOT NULL
 );

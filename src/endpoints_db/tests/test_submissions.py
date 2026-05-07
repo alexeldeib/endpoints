@@ -162,9 +162,9 @@ class TestUpdateSubmission:
         sub = await create_submission(client)
         res = await client.patch(f"/submissions/{sub['id']}",
                                  params={"user_id": USER_ALICE},
-                                 json={"status": "PEER_REVIEW_PENDING"})
+                                 json={"status": "REVIEW_PENDING"})
         assert res.status_code == 200
-        assert res.json()["status"] == "PEER_REVIEW_PENDING"
+        assert res.json()["status"] == "REVIEW_PENDING"
 
     async def test_update_pr_fields(self, client: AsyncClient):
         sub = await create_submission(client)
@@ -199,18 +199,18 @@ class TestUpdateSubmission:
         sub = await create_submission(client, user_id=USER_ALICE)
         res = await client.patch(f"/submissions/{sub['id']}",
                                  params={"user_id": USER_BOB},
-                                 json={"status": "PEER_REVIEW_PENDING"})
+                                 json={"status": "REVIEW_PENDING"})
         assert res.status_code == 403
 
     async def test_not_found(self, client: AsyncClient):
         res = await client.patch(f"/submissions/{uuid.uuid4()}",
                                  params={"user_id": USER_ALICE},
-                                 json={"status": "PEER_REVIEW_PENDING"})
+                                 json={"status": "REVIEW_PENDING"})
         assert res.status_code == 404
 
     async def test_all_valid_statuses(self, client: AsyncClient):
         valid = [
-            "COMPLIANCE_CHECKING", "PEER_REVIEW_PENDING", "CONFIDENTIAL_REVIEW",
+            "COMPLIANCE_CHECKING", "REVIEW_PENDING",
             "FINALIZED", "PUBLISHED", "WITHDRAWN", "WITHDRAWN_INCOMPLETE",
             "EXPIRED", "SUPERSEDED",
         ]

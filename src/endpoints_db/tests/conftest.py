@@ -24,6 +24,12 @@ async def reset_db():
 
 
 @pytest.fixture
+async def db_session():
+    async with TestSessionLocal() as session:
+        yield session
+
+
+@pytest.fixture
 async def client():
     async def override_get_db():
         async with TestSessionLocal() as session:
@@ -70,7 +76,7 @@ RUN_PAYLOAD = {
 }
 
 SUBMISSION_PAYLOAD = {
-    "benchmark_version": 1,
+    "benchmark_version": "a1b2c3d",
     "division": "standardized",
     "availability": "available",
     "early_publish": False,

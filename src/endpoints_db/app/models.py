@@ -1,10 +1,22 @@
+import enum
 import uuid
 from datetime import datetime
-from sqlalchemy import Boolean, CheckConstraint, Date, Integer, Text, TIMESTAMP
+from sqlalchemy import Boolean, CheckConstraint, Date, Enum as SAEnum, Integer, Text, TIMESTAMP
 from sqlalchemy.dialects.postgresql import UUID, JSONB, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 from app.database import Base
+
+
+class SubmissionStatus(str, enum.Enum):
+    COMPLIANCE_CHECKING = "COMPLIANCE_CHECKING"
+    REVIEW_PENDING = "REVIEW_PENDING"
+    FINALIZED = "FINALIZED"
+    PUBLISHED = "PUBLISHED"
+    WITHDRAWN = "WITHDRAWN"
+    WITHDRAWN_INCOMPLETE = "WITHDRAWN_INCOMPLETE"
+    EXPIRED = "EXPIRED"
+    SUPERSEDED = "SUPERSEDED"
 
 
 class Run(Base):
@@ -28,8 +40,12 @@ class Submission(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
-    status: Mapped[str] = mapped_column(Text, nullable=False, default="COMPLIANCE_CHECKING")
-    benchmark_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    status: Mapped[SubmissionStatus] = mapped_column(
+        SAEnum(SubmissionStatus, name="submission_status"),
+        nullable=False,
+        default=SubmissionStatus.COMPLIANCE_CHECKING,
+    )
+    benchmark_version: Mapped[str] = mapped_column(Text, nullable=False)
     division: Mapped[str] = mapped_column(Text, nullable=False)
     availability: Mapped[str] = mapped_column(Text, nullable=False)
     early_publish: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -48,11 +64,6 @@ class Submission(Base):
     pr_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('COMPLIANCE_CHECKING','PEER_REVIEW_PENDING','CONFIDENTIAL_REVIEW',"
-            "'FINALIZED','PUBLISHED','WITHDRAWN','WITHDRAWN_INCOMPLETE','EXPIRED','SUPERSEDED')",
-            name="valid_status",
-        ),
         CheckConstraint("division IN ('standardized','serviced','rdi')", name="valid_division"),
         CheckConstraint("availability IN ('available','preview','rdi')", name="valid_availability"),
         CheckConstraint(
@@ -66,5 +77,5 @@ class Submitter(Base):
     __tablename__ = "submitters"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[str] = mapped_column(Text, nullable=False)
+    user_id: Mapped[list] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
     organization: Mapped[str] = mapped_column(Text, nullable=False)

@@ -121,4 +121,4 @@ async def delete_run(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
     await db.delete(run)
     await db.commit()
-    return {"status": "deleted"}
+    return {"status": "ok"}
