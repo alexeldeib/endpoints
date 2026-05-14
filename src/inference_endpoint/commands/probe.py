@@ -24,12 +24,15 @@ from typing import Annotated
 from urllib.parse import urljoin
 
 import cyclopts
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from inference_endpoint.async_utils.runner import run_async
 from inference_endpoint.config.schema import APIType
 from inference_endpoint.core.types import Query, QueryResult
-from inference_endpoint.endpoint_client.config import HTTPClientConfig
+from inference_endpoint.endpoint_client.config import (
+    HTTPClientConfig,
+    validate_http_headers,
+)
 from inference_endpoint.endpoint_client.http_client import HTTPEndpointClient
 from inference_endpoint.exceptions import (
     ExecutionError,
@@ -48,6 +51,17 @@ class ProbeConfig(BaseModel):
 
     endpoints: str
     model: str
+    api_key: Annotated[
+        str | None, cyclopts.Parameter(alias="--api-key", help="API key")
+    ] = None
+    headers: Annotated[
+        dict[str, str],
+        cyclopts.Parameter(
+            alias=["--header", "--headers"],
+            help="Additional HTTP headers. CLI syntax: --header.NAME VALUE",
+            negative="",
+        ),
+    ] = Field(default_factory=dict)
     api_type: Annotated[
         APIType,
         cyclopts.Parameter(
@@ -58,6 +72,11 @@ class ProbeConfig(BaseModel):
     prompt: str = Field(
         "Please write me a joke in 30 words.", description="Test prompt"
     )
+
+    @field_validator("headers")
+    @classmethod
+    def _validate_headers(cls, v: dict[str, str]) -> dict[str, str]:
+        return validate_http_headers(v)
 
 
 def execute_probe(config: ProbeConfig) -> None:
@@ -96,7 +115,6 @@ async def _probe_async(config: ProbeConfig) -> None:
     if not model_name:
         logger.error("Model required: --model or specify in YAML config")
         raise InputValidationError("Model required: --model NAME")
-    # Note: API key handling would go in HTTP client config if needed
 
     logger.info(f"Probing: {endpoints}")
 
@@ -111,6 +129,8 @@ async def _probe_async(config: ProbeConfig) -> None:
                 urljoin(e, api_type.default_route()) for e in endpoints.split(",")
             ],
             api_type=api_type,
+            api_key=config.api_key,
+            headers=config.headers,
             num_workers=1,
             warmup_connections=0,
         )

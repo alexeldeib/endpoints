@@ -21,6 +21,7 @@ from inference_endpoint.config.schema import (
     BenchmarkConfig,
     Dataset,
     DatasetType,
+    EndpointConfig,
     EvalMethod,
     ModelParams,
     OSLDistribution,
@@ -119,6 +120,23 @@ class TestBenchmarkConfig:
             datasets=[{"path": "test.jsonl"}],
         )
         assert config.type == TestType.OFFLINE
+
+    @pytest.mark.unit
+    def test_endpoint_headers(self):
+        config = EndpointConfig(
+            endpoints=["http://localhost:8000"],
+            api_key="token",
+            headers={"OpenAI-Project": "wandb/inference-test"},
+        )
+        assert config.headers == {"OpenAI-Project": "wandb/inference-test"}
+
+    @pytest.mark.unit
+    def test_invalid_endpoint_header_rejected(self):
+        with pytest.raises(ValueError, match="Invalid HTTP header"):
+            EndpointConfig(
+                endpoints=["http://localhost:8000"],
+                headers={"Bad\nName": "value"},
+            )
 
     @pytest.mark.unit
     def test_submission_with_ref(self):

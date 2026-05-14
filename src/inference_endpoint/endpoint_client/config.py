@@ -45,6 +45,21 @@ from .cpu_affinity import (
 )
 from .utils import get_ephemeral_port_limit, get_ephemeral_port_range
 
+_FORBIDDEN_HEADER_CHARS = "\r\n"
+
+
+def validate_http_headers(headers: dict[str, str]) -> dict[str, str]:
+    """Validate static HTTP headers before raw request serialization."""
+    for name, value in headers.items():
+        if not name:
+            raise ValueError("HTTP header names must not be empty")
+        if ":" in name or any(ch in name for ch in _FORBIDDEN_HEADER_CHARS):
+            raise ValueError(f"Invalid HTTP header name: {name!r}")
+        if any(ch in value for ch in _FORBIDDEN_HEADER_CHARS):
+            raise ValueError(f"Invalid HTTP header value for {name!r}")
+    return headers
+
+
 ADAPTER_MAP = {
     APIType.OPENAI: "inference_endpoint.openai.openai_msgspec_adapter.OpenAIMsgspecAdapter",
     APIType.OPENAI_COMPLETIONS: "inference_endpoint.openai.completions_adapter.OpenAITextCompletionsAdapter",
@@ -179,6 +194,9 @@ class HTTPClientConfig(WithUpdatesMixin, BaseModel):
     api_key: Annotated[str | None, cyclopts.Parameter(parse=False)] = Field(
         default=None, exclude=True
     )
+    headers: Annotated[dict[str, str], cyclopts.Parameter(parse=False)] = Field(
+        default_factory=dict, exclude=True
+    )
 
     event_logs_dir: Annotated[Path | None, cyclopts.Parameter(parse=False)] = Field(
         default=None, exclude=True
@@ -212,6 +230,11 @@ class HTTPClientConfig(WithUpdatesMixin, BaseModel):
         if v == 0:
             raise ValueError(f"{info.field_name} must be -1 (auto) or >= 1, got 0")
         return v
+
+    @field_validator("headers")
+    @classmethod
+    def _validate_headers(cls, v: dict[str, str]) -> dict[str, str]:
+        return validate_http_headers(v)
 
     @model_validator(mode="after")
     def _resolve_defaults(self) -> HTTPClientConfig:
@@ -305,4 +328,4 @@ def _get_auto_num_workers() -> int:
     return min(max(min_workers, len(numa_cpus)), max_workers)
 
 
-__all__ = ["HTTPClientConfig"]
+__all__ = ["HTTPClientConfig", "validate_http_headers"]

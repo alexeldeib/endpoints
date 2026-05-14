@@ -141,6 +141,8 @@ class TestProbeConfig:
         config = ProbeConfig(endpoints="http://localhost:8000", model="test")
         assert config.api_type == APIType.OPENAI
         assert config.requests == 10
+        assert config.api_key is None
+        assert config.headers == {}
 
     @pytest.mark.unit
     def test_sglang_api_type(self):
@@ -148,6 +150,17 @@ class TestProbeConfig:
             endpoints="http://localhost:8000", model="test", api_type=APIType.SGLANG
         )
         assert config.api_type == APIType.SGLANG
+
+    @pytest.mark.unit
+    def test_headers(self):
+        config = ProbeConfig(
+            endpoints="http://localhost:8000",
+            model="test",
+            api_key="token",
+            headers={"OpenAI-Project": "wandb/inference-test"},
+        )
+        assert config.api_key == "token"
+        assert config.headers == {"OpenAI-Project": "wandb/inference-test"}
 
 
 class TestProbeExecution:

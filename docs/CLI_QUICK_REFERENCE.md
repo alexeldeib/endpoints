@@ -101,6 +101,8 @@ Flag names shown as `--full.dotted.path --alias`. Both forms work.
 - `--client.num-workers --workers` - HTTP workers (-1=auto, default: -1)
 - `--client.max-connections --max-connections` - Max TCP connections (-1=unlimited)
 - `--endpoint-config.api-key --api-key` - API authentication
+- `--endpoint-config.headers.NAME --header.NAME --headers.NAME` - Additional HTTP header
+  (repeatable), e.g. `--header.OpenAI-Project wandb/inference-test`
 - `--endpoint-config.api-type --api-type` - API type: openai/sglang (default: openai)
 - `--report-dir` - Report output directory
   Note: applies to CLI-driven `benchmark offline` / `benchmark online`; `benchmark from-config`
@@ -126,6 +128,8 @@ endpoint_config:
   endpoints:
     - "${ENDPOINT_URL}"
   api_key: "${API_KEY:-sk-test}"
+  headers:
+    OpenAI-Project: "${OPENAI_PROJECT:-default/project}"
 model_params:
   name: "${MODEL_NAME:-Qwen/Qwen3-8B}"
 ```

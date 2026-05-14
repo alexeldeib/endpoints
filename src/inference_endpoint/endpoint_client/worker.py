@@ -192,10 +192,13 @@ class Worker:
             self._http_template = HttpRequestTemplate.from_url(
                 self._host, self._port, self._path
             )
+            static_headers = dict(self.http_config.headers)
             if self.http_config.api_key:
-                self._http_template.cache_headers(
-                    {"Authorization": "Bearer " + self.http_config.api_key}
+                static_headers.setdefault(
+                    "Authorization", "Bearer " + self.http_config.api_key
                 )
+            if static_headers:
+                self._http_template.cache_headers(static_headers)
 
             logger.debug(
                 f"HTTP template initialized: path={self._path}, "

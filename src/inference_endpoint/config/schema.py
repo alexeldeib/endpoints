@@ -42,7 +42,7 @@ from pydantic import (
 
 from .. import metrics
 from ..core.types import APIType
-from ..endpoint_client.config import HTTPClientConfig
+from ..endpoint_client.config import HTTPClientConfig, validate_http_headers
 from ..exceptions import CLIError
 from ..utils import WithUpdatesMixin
 from .ruleset_base import BenchmarkSuiteRuleset
@@ -437,6 +437,14 @@ class EndpointConfig(BaseModel):
     api_key: Annotated[
         str | None, cyclopts.Parameter(alias="--api-key", help="API key")
     ] = None
+    headers: Annotated[
+        dict[str, str],
+        cyclopts.Parameter(
+            alias=["--header", "--headers"],
+            help="Additional HTTP headers. CLI syntax: --header.NAME VALUE",
+            negative="",
+        ),
+    ] = Field(default_factory=dict, description="Additional HTTP headers")
     api_type: Annotated[
         APIType,
         cyclopts.Parameter(
@@ -453,6 +461,11 @@ class EndpointConfig(BaseModel):
                     f"Endpoint URL must include scheme (http:// or https://), got: {url!r}"
                 )
         return v
+
+    @field_validator("headers")
+    @classmethod
+    def _validate_headers(cls, v: dict[str, str]) -> dict[str, str]:
+        return validate_http_headers(v)
 
 
 class BenchmarkConfig(WithUpdatesMixin, BaseModel):

@@ -71,6 +71,11 @@ def _discover_flags(cmd_name: str) -> list[tuple[str, list[str]]]:
             continue
         if isinstance(arg.hint, type) and issubclass(arg.hint, BaseModel):
             continue
+        if (get_origin(arg.hint) or arg.hint) is dict:
+            dict_vals = ["test-val"]
+            for flag in flags:
+                result.append((f"{flag}.X-Test", dict_vals))
+            continue
         enum_vals = _enum_values(arg.hint)
         vals: list[str] = (
             [str(v) for v in enum_vals] if enum_vals else type_vals.get(arg.hint, [])
@@ -191,6 +196,25 @@ def test_online_cli_no_crash(tokens):
         pass  # clean rejection (e.g. missing required arg) is fine
 
 
+@pytest.mark.integration
+def test_header_flag_no_crash():
+    """Dotted dict syntax for custom HTTP headers parses cleanly."""
+    app.parse_args(
+        [
+            "benchmark",
+            "offline",
+            "--endpoints",
+            "http://h:80",
+            "--model",
+            "m",
+            "--dataset",
+            "d.pkl",
+            "--header.OpenAI-Project",
+            "wandb/inference-test",
+        ]
+    )
+
+
 # ---------------------------------------------------------------------------
 # E2E: CLI tokens → echo server → results.json
 # One test per execution mode: offline, poisson, concurrency.
@@ -203,6 +227,7 @@ _FAST = [
     "0",
     "--client.max-connections",
     "10",
+    "--no-cpu-affinity",
 ]
 
 

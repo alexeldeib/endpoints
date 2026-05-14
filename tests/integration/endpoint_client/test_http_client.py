@@ -21,6 +21,8 @@ import time
 import pytest
 import zmq
 import zmq.asyncio
+from aiohttp import web
+from aiohttp.test_utils import TestServer
 from inference_endpoint.core.types import (
     Query,
     QueryResult,
@@ -227,11 +229,63 @@ class TestHTTPEndpointClientFunctionality:
     """Test core functionality of the HTTP endpoint client."""
 
     @pytest.mark.asyncio
+    async def test_static_headers_are_sent(self):
+        """HTTPClientConfig headers are sent on every worker request."""
+        seen_headers = {}
+
+        async def handle_chat_completion(request):
+            seen_headers["authorization"] = request.headers.get("Authorization")
+            seen_headers["project"] = request.headers.get("OpenAI-Project")
+            await request.read()
+            return web.json_response(
+                {
+                    "id": "headers-test-response",
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {"role": "assistant", "content": "ok"},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                }
+            )
+
+        app = web.Application()
+        app.router.add_post("/v1/chat/completions", handle_chat_completion)
+        server = TestServer(app)
+        await server.start_server()
+
+        client = None
+        try:
+            client = _create_client(
+                str(server.make_url("/v1/chat/completions")),
+                api_key="test-token",
+                headers={"OpenAI-Project": "wandb/inference-test"},
+            )
+            client.issue(_make_query("headers-1"))
+
+            result = await asyncio.wait_for(
+                asyncio.wrap_future(
+                    asyncio.run_coroutine_threadsafe(client.recv(), client.loop)
+                ),
+                timeout=5.0,
+            )
+
+            assert isinstance(result, QueryResult)
+            assert result.get_response_output_string() == "ok"
+            assert seen_headers == {
+                "authorization": "Bearer test-token",
+                "project": "wandb/inference-test",
+            }
+
+        finally:
+            if client is not None:
+                client.shutdown()
+            await server.close()
+
+    @pytest.mark.asyncio
     async def test_shutdown_cancels_requests(self):
         """Test that shutdown cancels in-flight requests."""
-        from aiohttp import web
-        from aiohttp.test_utils import TestServer
-
         request_received = asyncio.Event()
 
         async def hang_forever(request):

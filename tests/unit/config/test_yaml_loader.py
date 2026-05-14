@@ -101,6 +101,8 @@ endpoint_config:
   endpoints:
     - "${TEST_ENDPOINT}"
   api_key: "${MISSING_KEY:-sk-default}"
+  headers:
+    OpenAI-Project: "${TEST_PROJECT:-wandb/test}"
 datasets:
   - name: "test"
     type: "performance"
@@ -113,6 +115,7 @@ datasets:
         assert config.model_params.name == "llama-2-70b"
         assert config.endpoint_config.endpoints == ["http://prod:8000"]
         assert config.endpoint_config.api_key == "sk-default"
+        assert config.endpoint_config.headers == {"OpenAI-Project": "wandb/test"}
 
     def test_bare_env_var_syntax(self, tmp_path, monkeypatch):
         """Test $VAR bare syntax (without braces)."""
